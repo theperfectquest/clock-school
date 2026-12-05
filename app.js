@@ -27,7 +27,7 @@ const SCAF = { nexthour: { wedge: 1 }, hourPos: { wedge: 1 }, swap: { labels: 1 
 /* ---------------- progress (this device only) ---------------- */
 const KEY = 'clockschool.v1';
 const blankStage = () => ({ watched: false, tried: false, practiced: false, passed: false, best: 0, checks: [] });
-const fresh = () => ({ v: 2, stars: 0, unlockAll: false, st: { 1: blankStage(), 2: blankStage(), 3: blankStage(), 4: blankStage(), 5: blankStage() },
+const fresh = () => ({ v: 2, stars: 0, unlockAll: false, theme: 'sky', st: { 1: blankStage(), 2: blankStage(), 3: blankStage(), 4: blankStage(), 5: blankStage() },
   stats: { minutes: 0, days: [] }, log: [], mcCount: {}, wheels: {}, helpRuns: {} });
 let P = fresh();
 try {
@@ -35,6 +35,10 @@ try {
   if (s && s.v === 2) P = Object.assign(fresh(), s);
   else if (s && s.s1) { P.st[1] = Object.assign(blankStage(), s.s1); P.stars = s.stars || 0; P.stats.days = (s.stats && s.stats.days) || []; P.stats.minutes = (s.stats && s.stats.minutes) || 0; }
 } catch (e) {}
+const THEMES = { sky: ['Sky', '#A9DCFF', '#E4F5FF'], sunny: ['Sunny', '#FFE08A', '#FFF6D6'], meadow: ['Meadow', '#A8E6B8', '#E6F8EA'],
+  berry: ['Berry', '#F7B8D2', '#FDE8F1'], lavender: ['Lavender', '#C9B8F5', '#EFE9FD'] };
+const applyTheme = () => { if (!THEMES[P.theme]) P.theme = 'sky'; document.documentElement.dataset.theme = P.theme; };
+applyTheme();
 const save = () => { if (P.log.length > 1500) P.log = P.log.slice(-1500); try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) {} $('#starN').textContent = P.stars; };
 const now = new Date(), dayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
 if (!P.stats.days.includes(dayKey)) P.stats.days.push(dayKey);
@@ -621,11 +625,17 @@ function parent() {
    <div class="panel"><h3>Extra help given</h3>${helpRuns.length ? `<p>${helpRuns.map(esc).join('<br>')}</p>` : '<p>None yet.</p>'}
      <p style="font-size:15px;margin:8px 0 0">If the same mistake happens twice, the app stops for a short help lesson, then gives two questions with an on-clock helper and two without. If the child still struggles, helpers stay on in practice (and there are only 2 answer choices) until they get 6 right in a row.</p></div>
    <div class="panel"><h3>Settings</h3>
+     <div>Background colour</div>
+     <div class="swatches">${Object.entries(THEMES).map(([k, [name, a, b]]) => `<button class="swatch${P.theme === k ? ' on' : ''}" data-theme="${k}" aria-label="${name}" title="${name}" style="background:linear-gradient(${a},${b})"></button>`).join('')}</div>
      <label class="toggle"><input type="checkbox" id="ua" ${P.unlockAll ? 'checked' : ''} style="width:24px;height:24px"> Unlock all stages (to explore or review)</label>
      <p style="font-size:15px">Worksheets: print the PDF for each stage (sheets A, B and C). The child then taps <b>Check my sheet</b> in that stage and enters what they wrote; the app explains each mistake.</p>
      <div class="row" style="justify-content:flex-start"><button class="big small blue" id="cp">Copy learning data</button><button class="big small" id="rs">Reset progress</button><button class="big small green" id="hm">${ICON.back}Back</button></div></div></div>`;
   say('Grown-ups page.');
   $('#ua').onchange = e => { P.unlockAll = e.target.checked; save(); };
+  view.querySelectorAll('.swatch').forEach(b => b.onclick = () => {
+    P.theme = b.dataset.theme; applyTheme(); save();
+    view.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', x === b));
+  });
   $('#hm').onclick = home;
   $('#cp').onclick = async () => {
     const data = JSON.stringify({ exported: new Date().toString(), stages: P.st, mistakes: P.mcCount, helpRuns: P.helpRuns, wheels: P.wheels, log: P.log });
@@ -639,7 +649,7 @@ function parent() {
     m.innerHTML = `<div class="panel"><h3>Reset all progress?</h3><p>Stars, scores, finished steps and the learning log on this device will be cleared.</p><div class="row"><button class="big small blue" id="no">Keep</button><button class="big small" id="yes">Reset</button></div></div>`;
     document.body.appendChild(m);
     m.querySelector('#no').onclick = () => m.remove();
-    m.querySelector('#yes').onclick = () => { P = fresh(); P.stats.days.push(dayKey); save(); m.remove(); home(); };
+    m.querySelector('#yes').onclick = () => { const theme = P.theme; P = fresh(); P.theme = theme; P.stats.days.push(dayKey); save(); m.remove(); home(); };
   };
 }
 
